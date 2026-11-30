@@ -1,16 +1,6 @@
 {
-  "refreshed_at": "2026-11-23T10:20:08.445947+00:00",
+  "refreshed_at": "2026-11-30T10:21:33.352524+00:00",
   "events": [
-    {
-      "source": "bea",
-      "release": "Gross Domestic Product",
-      "at": "2026-11-25T13:30:00+00:00"
-    },
-    {
-      "source": "bea",
-      "release": "Personal Income and Outlays",
-      "at": "2026-11-25T13:30:00+00:00"
-    },
     {
       "source": "bls",
       "release": "Employment Situation",
