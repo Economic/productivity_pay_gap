@@ -1,11 +1,6 @@
 {
-  "refreshed_at": "2026-11-30T10:21:33.352524+00:00",
+  "refreshed_at": "2026-12-06T22:13:41.364610+00:00",
   "events": [
-    {
-      "source": "bls",
-      "release": "Employment Situation",
-      "at": "2026-12-04T13:30:00+00:00"
-    },
     {
       "source": "bls",
       "release": "Productivity and Costs",
@@ -27,6 +22,16 @@
       "at": "2026-12-23T13:30:00+00:00"
     },
     {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-01-08T13:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-01-13T13:30:00+00:00"
+    },
+    {
       "source": "bea",
       "release": "Gross Domestic Product",
       "at": "2027-01-28T13:30:00+00:00"
@@ -35,6 +40,21 @@
       "source": "bea",
       "release": "Personal Income and Outlays",
       "at": "2027-01-28T13:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Productivity and Costs",
+      "at": "2027-02-04T13:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-02-05T13:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-02-11T13:30:00+00:00"
     },
     {
       "source": "bea",
@@ -47,6 +67,21 @@
       "at": "2027-02-25T13:30:00+00:00"
     },
     {
+      "source": "bls",
+      "release": "Productivity and Costs",
+      "at": "2027-03-04T13:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-03-05T13:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-03-10T13:30:00+00:00"
+    },
+    {
       "source": "bea",
       "release": "Gross Domestic Product",
       "at": "2027-03-31T12:30:00+00:00"
@@ -55,6 +90,16 @@
       "source": "bea",
       "release": "Personal Income and Outlays",
       "at": "2027-03-31T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-04-02T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-04-13T12:30:00+00:00"
     },
     {
       "source": "bea",
@@ -67,6 +112,21 @@
       "at": "2027-04-29T12:30:00+00:00"
     },
     {
+      "source": "bls",
+      "release": "Productivity and Costs",
+      "at": "2027-05-06T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-05-07T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-05-12T12:30:00+00:00"
+    },
+    {
       "source": "bea",
       "release": "Gross Domestic Product",
       "at": "2027-05-27T12:30:00+00:00"
@@ -75,6 +135,21 @@
       "source": "bea",
       "release": "Personal Income and Outlays",
       "at": "2027-05-27T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Productivity and Costs",
+      "at": "2027-06-03T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-06-04T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-06-10T12:30:00+00:00"
     },
     {
       "source": "bea",
@@ -87,6 +162,16 @@
       "at": "2027-06-25T12:30:00+00:00"
     },
     {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-07-02T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-07-14T12:30:00+00:00"
+    },
+    {
       "source": "bea",
       "release": "Gross Domestic Product",
       "at": "2027-07-29T12:30:00+00:00"
@@ -95,6 +180,21 @@
       "source": "bea",
       "release": "Personal Income and Outlays",
       "at": "2027-07-29T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Productivity and Costs",
+      "at": "2027-08-05T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-08-06T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-08-11T12:30:00+00:00"
     },
     {
       "source": "bea",
@@ -107,6 +207,21 @@
       "at": "2027-08-25T12:30:00+00:00"
     },
     {
+      "source": "bls",
+      "release": "Productivity and Costs",
+      "at": "2027-09-02T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-09-03T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-09-14T12:30:00+00:00"
+    },
+    {
       "source": "bea",
       "release": "Gross Domestic Product",
       "at": "2027-09-30T12:30:00+00:00"
@@ -115,6 +230,16 @@
       "source": "bea",
       "release": "Personal Income and Outlays",
       "at": "2027-09-30T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-10-08T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-10-14T12:30:00+00:00"
     },
     {
       "source": "bea",
@@ -127,6 +252,21 @@
       "at": "2027-10-28T12:30:00+00:00"
     },
     {
+      "source": "bls",
+      "release": "Productivity and Costs",
+      "at": "2027-11-04T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-11-05T12:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-11-10T13:30:00+00:00"
+    },
+    {
       "source": "bea",
       "release": "Gross Domestic Product",
       "at": "2027-11-24T13:30:00+00:00"
@@ -135,6 +275,21 @@
       "source": "bea",
       "release": "Personal Income and Outlays",
       "at": "2027-11-24T13:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Employment Situation",
+      "at": "2027-12-03T13:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Productivity and Costs",
+      "at": "2027-12-07T13:30:00+00:00"
+    },
+    {
+      "source": "bls",
+      "release": "Consumer Price Index",
+      "at": "2027-12-10T13:30:00+00:00"
     },
     {
       "source": "bea",
