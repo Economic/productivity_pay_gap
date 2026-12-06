@@ -27,6 +27,7 @@ Keep scheduled builds working when an agency feed has not yet listed next year's
   - **Early warning** at Calendar refresh: when any release's last known date is within 45 days, emit a GitHub warning annotation and a step summary section. It says the same things as the error, before anything fails. The weekly refresh gives about six warnings before the gap.
   - **Notices** at Calendar refresh: which fallback dates were used, and when a feed now covers a year that the fallback file also covers, so the old entries can be removed.
 - The daily check also emits the early warning as an annotation, so the failing or passing daily run shows it too.
+- When the daily check or Calendar refresh fails on GitHub, the script also emits the reason as an error annotation. Before, the run page showed only "Process completed with exit code 1" and the reason was buried in the step log.
 - Keep the security boundaries. The fallback file is read only by the read-only refresh job from the trusted checkout. The writer job, the calendar branch, and the publish job don't change.
 - No changes to calculations, data, the build schedule, or notification rules.
 

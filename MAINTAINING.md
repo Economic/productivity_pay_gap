@@ -4,7 +4,7 @@ This guide covers setup, automated and manual data updates, change reports, deve
 
 ## How updates work
 
-1. **Every Monday at 5:17 a.m. Eastern**, `Calendar refresh` downloads the BLS and BEA release calendars. It saves dates for Employment Situation, Productivity and Costs, Consumer Price Index, GDP, and Personal Income and Outlays in `schedule.json` on the separate `calendar` branch. A failed refresh keeps the previous schedule. Calendar refresh retains yesterday’s releases so their next-day follow-ups remain scheduled.
+1. **Every Monday at 5:17 a.m. Eastern**, `Calendar refresh` downloads the BLS and BEA release calendars. It saves dates for Employment Situation, Productivity and Costs, Consumer Price Index, GDP, and Personal Income and Outlays in `schedule.json` on the separate `calendar` branch. A failed refresh keeps the previous schedule. Calendar refresh retains yesterday’s releases so their next-day follow-ups remain scheduled. It also adds hand-kept dates from `.github/release-dates-fallback.json` for any release and year the agency feed doesn’t list. See [Fallback release dates](#fallback-release-dates).
 2. **Every day at 2:27 p.m. Eastern**, `Scheduled data update` reads the saved calendar. On a release day and the following calendar day, including weekends and holidays, it runs `refresh`. Overlapping dates produce one scheduled build per day. Each refresh:
    * updates every R package and fetches the latest BLS and BEA data
    * rebuilds the numbers and writes a change report against both `main` and the last published release; its headline table includes the last quarter's typical and counterfactual wages for each snapshot, with dollar amounts and quarters, or “Not available” for snapshots without the wage file
@@ -23,7 +23,7 @@ Directly below it, **Expected latest output quarter** estimates the latest quart
 
 Every pull request into `main` must pass the `check` workflow, which rebuilds everything from the committed raw data and fails if the result differs from the committed files. `main` accepts changes only through pull requests, merged with merge commits.
 
-If the BLS hours download fails, the refresh still finishes with the committed spreadsheet, then fails, so GitHub emails a failure notice. A missing, invalid, or exhausted saved calendar fails the daily check. Run `Calendar refresh` to repair it. Calendar changes announced after Monday can be missed until the next calendar refresh; run it manually when needed. GitHub can delay or drop scheduled runs.
+If the BLS hours download fails, the refresh still finishes with the committed spreadsheet, then fails, so GitHub emails a failure notice. A missing, invalid, or exhausted saved calendar fails the daily check. Run `Calendar refresh` to repair it. If a release has run out of dates, the error names the release, its last known date, and where to find later dates. The usual cause is the year-end gap described in [Fallback release dates](#fallback-release-dates). Calendar changes announced after Monday can be missed until the next calendar refresh; run it manually when needed. GitHub can delay or drop scheduled runs.
 
 ## Maintainer setup
 
@@ -42,6 +42,20 @@ The refresh emails depend on GitHub settings that aren't stored in the repositor
 To initialize the saved calendar, run **Actions → Calendar refresh → Run workflow** on `main` with `dry_run` checked. Inspect the five release types and their dates in the run summary. Then run it without `dry_run` to create the `calendar` branch. Keep that branch: the daily job reads its saved schedule even if a later calendar download fails. The calendar download uses the existing `BLS_DOWNLOAD_EMAIL` secret.
 
 Both calendar workflows have a dry-run option. A calendar dry run downloads and validates without saving. A scheduled data dry run follows the saved dates and, if due, builds and reports without changing the refresh PR. Real calendar and scheduled updates run only from `main`. Branch dry runs use the branch's code. The `refresh` dry run can build on any date without changing the PR.
+
+### Fallback release dates
+
+The BLS calendar feed can lag the schedule BLS publishes. On December 6, 2026, the feed ended on December 30, 2026, though BLS had already posted its 2027 dates on its schedule pages. Without next year’s dates, the calendar runs out in early December and the daily check fails.
+
+`.github/release-dates-fallback.json` fills that gap. It lists dates for each release as Eastern local times (`"2027-01-08 08:30"`), with the schedule page they came from. Calendar refresh uses a release’s fallback dates for a year only when the agency feed lists no dates for that release in that year. Once BLS adds the year to the feed, the feed’s dates win, including any rescheduled ones, and the refresh notes that the fallback entries can be removed.
+
+Calendar refresh warns, in its run summary and as a run annotation, when any release’s last known date is less than 45 days away. The daily check repeats the warning. Annotations don’t send email, so check the Calendar refresh run in October and November. When the warning appears:
+
+1. Copy next year’s dates from the release schedule pages: [Employment Situation](https://www.bls.gov/schedule/news_release/empsit.htm), [Productivity and Costs](https://www.bls.gov/schedule/news_release/prod2.htm), [Consumer Price Index](https://www.bls.gov/schedule/news_release/cpi.htm), or the [BEA schedule](https://www.bea.gov/news/schedule).
+2. Add them to the fallback file, update `checked`, and open a pull request. The calendar tests check that the file parses and that BLS dates are at 8:30 a.m.
+3. After merging, run Calendar refresh on `main`, first as a dry run. Its summary lists the fallback dates it used.
+
+An invalid fallback file fails Calendar refresh and keeps the previous saved calendar.
 
 ## Reproduce the data
 
