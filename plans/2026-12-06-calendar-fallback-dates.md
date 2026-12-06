@@ -52,4 +52,10 @@ Keep scheduled builds working when an agency feed has not yet listed next year's
 
 ## Validation and results
 
-To be filled in.
+- Added `.github/release-dates-fallback.json` with the 36 BLS dates for 2027. Checked them against tables scraped from the three BLS schedule pages on December 6, 2026. All match.
+- `release-calendar.py` merges fallback dates per release and Eastern year, checks for exhaustion before dropping past dates, so errors name the last known date, and returns notices and warnings for the run summary and annotations. Workflow files, permissions, the calendar writer, and the publish path are unchanged.
+- Added 11 offline tests: replay of the December 6 failure without fallback dates, the same feeds with fallback dates, feed-year override, Eastern daylight saving, the warning window, invalid or missing fallback files preserving the saved calendar, the committed file, CLI stdout and annotations, and escaping. All 38 calendar tests and the calendar writer tests pass.
+- End to end against the real BLS feed (downloaded once by hand) and the live BEA feed, writing only to a scratch file: refresh succeeds, reports the three fallback notices, and gives "Next scheduled update: December 8, 2026, 2:27 PM EST, Productivity and Costs release."
+- The new code run on today's saved calendar fails with the new message naming December 4, 2026, the missing 2027 dates, the Employment Situation schedule page, and the fallback file.
+- Checkpoint review 793 found one issue: the committed-file test rejected BEA fallback dates. Fixed. Per-commit reviews passed.
+- After merge: run Calendar refresh on `main`, dry run first, before the December 8 build at 2:27 p.m. Eastern.
