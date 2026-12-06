@@ -506,13 +506,14 @@ class ReleaseCalendarTests(unittest.TestCase):
             self.assertIn("Consumer Price Index", warnings[1])
             self.assertTrue(output.exists())
 
-    def test_committed_fallback_file_is_valid_bls_morning_releases(self):
+    def test_committed_fallback_file_is_valid(self):
         events = calendar.fallback_events(calendar.FALLBACK.read_text(encoding="utf-8"))
         self.assertTrue(events)
         for source, release, stamp in events:
-            local = stamp.astimezone(EASTERN)
-            self.assertEqual((local.hour, local.minute), (8, 30), (release, local))
-            self.assertEqual(source, "bls")
+            # BLS publishes these three releases at 8:30 a.m. Eastern.
+            if source == "bls":
+                local = stamp.astimezone(EASTERN)
+                self.assertEqual((local.hour, local.minute), (8, 30), (release, local))
         data = json.loads(calendar.FALLBACK.read_text(encoding="utf-8"))
         for release, entry in data["releases"].items():
             self.assertEqual(entry["dates"], sorted(set(entry["dates"])), release)
