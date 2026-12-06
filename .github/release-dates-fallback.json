@@ -1,0 +1,53 @@
+{
+  "about": "Release dates copied by hand from agency schedule pages, as Eastern local times. Calendar refresh uses a release's dates for a year only when the agency feed lists none for that year. See MAINTAINING.md.",
+  "checked": "2026-12-06",
+  "releases": {
+    "Employment Situation": {
+      "source": "https://www.bls.gov/schedule/news_release/empsit.htm",
+      "dates": [
+        "2027-01-08 08:30",
+        "2027-02-05 08:30",
+        "2027-03-05 08:30",
+        "2027-04-02 08:30",
+        "2027-05-07 08:30",
+        "2027-06-04 08:30",
+        "2027-07-02 08:30",
+        "2027-08-06 08:30",
+        "2027-09-03 08:30",
+        "2027-10-08 08:30",
+        "2027-11-05 08:30",
+        "2027-12-03 08:30"
+      ]
+    },
+    "Productivity and Costs": {
+      "source": "https://www.bls.gov/schedule/news_release/prod2.htm",
+      "dates": [
+        "2027-02-04 08:30",
+        "2027-03-04 08:30",
+        "2027-05-06 08:30",
+        "2027-06-03 08:30",
+        "2027-08-05 08:30",
+        "2027-09-02 08:30",
+        "2027-11-04 08:30",
+        "2027-12-07 08:30"
+      ]
+    },
+    "Consumer Price Index": {
+      "source": "https://www.bls.gov/schedule/news_release/cpi.htm",
+      "dates": [
+        "2027-01-13 08:30",
+        "2027-02-11 08:30",
+        "2027-03-10 08:30",
+        "2027-04-13 08:30",
+        "2027-05-12 08:30",
+        "2027-06-10 08:30",
+        "2027-07-14 08:30",
+        "2027-08-11 08:30",
+        "2027-09-14 08:30",
+        "2027-10-14 08:30",
+        "2027-11-10 08:30",
+        "2027-12-10 08:30"
+      ]
+    }
+  }
+}

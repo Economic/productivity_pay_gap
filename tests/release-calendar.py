@@ -55,6 +55,8 @@ BEA = json.dumps({
     for release, source in RELEASES.items() if source == "bea"
 })
 
+EMPTY_FALLBACK = json.dumps({"releases": {}})
+
 
 def saved_schedule(stamp, future=True):
     events = [
@@ -239,7 +241,8 @@ class ReleaseCalendarTests(unittest.TestCase):
             self.assertEqual(result.stdout.strip(), calendar.UNAVAILABLE)
 
     def test_agency_formats_select_all_five_releases_and_remove_duplicates(self):
-        schedule = calendar.build_schedule(BLS, BEA, NOW)
+        schedule, notices = calendar.build_schedule(BLS, BEA, NOW)
+        self.assertEqual(notices, [])
         self.assertEqual(calendar.RELEASES, RELEASES)
         self.assertEqual({event["release"] for event in schedule["events"]}, set(RELEASES))
         self.assertEqual(len(schedule["events"]), 8)
@@ -299,7 +302,7 @@ class ReleaseCalendarTests(unittest.TestCase):
 
     def test_calendar_refresh_retains_yesterday_for_follow_up(self):
         now = datetime(2026, 11, 6, 5, 17, tzinfo=EASTERN)
-        schedule = calendar.build_schedule(BLS, BEA, now)
+        schedule, _ = calendar.build_schedule(BLS, BEA, now)
         self.assertIn("2026-11-05T13:30:00+00:00", [event["at"] for event in schedule["events"]])
         self.assertNotIn("2026-10-26T12:30:00+00:00", [event["at"] for event in schedule["events"]])
         self.assertTrue(calendar.due(schedule, now))
@@ -332,18 +335,32 @@ class ReleaseCalendarTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "schedule.json"
             output.write_text("previous schedule\n")
-            for responses in ([OSError("BLS offline")], [BLS, OSError("BEA offline")], [BLS, "{}"]):
-                with self.subTest(responses=responses[-1]), patch.object(calendar, "download", side_effect=responses):
+            fallback = Path(directory) / "fallback.json"
+            for responses, fallback_text in (
+                ([OSError("BLS offline")], EMPTY_FALLBACK),
+                ([BLS, OSError("BEA offline")], EMPTY_FALLBACK),
+                ([BLS, "{}"], EMPTY_FALLBACK),
+                ([BLS, BEA], "{"),
+                ([BLS, BEA], json.dumps({"releases": {"Producer Price Index": {"dates": []}}})),
+                ([BLS, BEA], json.dumps({"releases": {"Employment Situation": {"dates": ["2027-01-08"]}}})),
+            ):
+                fallback.write_text(fallback_text)
+                with self.subTest(responses=responses[-1], fallback=fallback_text), patch.object(calendar, "download", side_effect=responses):
                     with self.assertRaises((OSError, KeyError, ValueError)):
-                        calendar.refresh(output, NOW)
+                        calendar.refresh(output, NOW, fallback)
                     self.assertEqual(output.read_text(), "previous schedule\n")
+            with patch.object(calendar, "download", side_effect=[BLS, BEA]), self.assertRaises(OSError):
+                calendar.refresh(output, NOW, Path(directory) / "missing.json")
+            self.assertEqual(output.read_text(), "previous schedule\n")
 
     def test_successful_refresh_writes_the_validated_schedule(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "schedule.json"
+            fallback = Path(directory) / "fallback.json"
+            fallback.write_text(EMPTY_FALLBACK)
             with patch.object(calendar, "download", side_effect=[BLS, BEA]):
-                calendar.refresh(output, NOW)
-            self.assertEqual(json.loads(output.read_text()), calendar.build_schedule(BLS, BEA, NOW))
+                calendar.refresh(output, NOW, fallback)
+            self.assertEqual(json.loads(output.read_text()), calendar.build_schedule(BLS, BEA, NOW)[0])
 
     def test_bls_download_requires_contact_and_handles_byte_order_mark(self):
         with patch.dict(os.environ, {"BLS_DOWNLOAD_EMAIL": ""}), patch.object(calendar, "urlopen") as fetch:
@@ -364,6 +381,173 @@ class ReleaseCalendarTests(unittest.TestCase):
                 result = subprocess.run([sys.executable, str(SCRIPT), "due", str(schedule)], capture_output=True, text=True)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(result.stdout, "")
+
+    # Year-end gap: the BLS feed stops at the end of the current year.
+
+    def year_end_feeds(self):
+        bls = "BEGIN:VCALENDAR\n" + "".join([
+            bls_event("Employment Situation", "20261204T083000"),
+            bls_event("Productivity and Costs", "20261208T083000"),
+            bls_event("Consumer Price Index", "20261210T083000"),
+        ]) + "END:VCALENDAR\n"
+        bea = json.dumps({
+            release: {"release_dates": ["2027-01-28T13:30:00+00:00"]}
+            for release, source in RELEASES.items() if source == "bea"
+        })
+        return bls, bea
+
+    def test_year_end_gap_without_fallback_explains_the_fix(self):
+        bls, bea = self.year_end_feeds()
+        now = datetime(2026, 12, 6, 5, 17, tzinfo=EASTERN)
+        with self.assertRaises(ValueError) as caught:
+            calendar.build_schedule(bls, bea, now, EMPTY_FALLBACK)
+        message = str(caught.exception)
+        self.assertIn("no upcoming Employment Situation release", message)
+        self.assertIn("no known dates after December 4, 2026 (no 2027 dates)", message)
+        self.assertIn("BLS calendar feed", message)
+        self.assertIn("https://www.bls.gov/schedule/news_release/empsit.htm", message)
+        self.assertIn(calendar.FALLBACK_NAME, message)
+
+    def test_saved_calendar_exhaustion_names_last_date_and_fix(self):
+        schedule = saved_schedule(datetime(2026, 12, 4, 8, 30, tzinfo=EASTERN), future=False)
+        schedule["events"] = [event for event in schedule["events"] if event["release"] == "Employment Situation"] + [
+            {"source": source, "release": release, "at": "2099-01-01T13:30:00Z"}
+            for release, source in RELEASES.items() if release != "Employment Situation"
+        ]
+        with self.assertRaises(ValueError) as caught:
+            calendar.due(schedule, datetime(2026, 12, 6, 14, 27, tzinfo=EASTERN))
+        self.assertIn("after December 4, 2026 (no 2027 dates)", str(caught.exception))
+        schedule["events"] = [event for event in schedule["events"] if event["release"] != "Employment Situation"]
+        with self.assertRaises(ValueError) as caught:
+            calendar.due(schedule, NOW)
+        self.assertIn("Employment Situation has no known dates. ", str(caught.exception))
+
+    def test_year_end_gap_with_fallback_schedules_next_year(self):
+        bls, bea = self.year_end_feeds()
+        fallback = json.dumps({"releases": {
+            "Employment Situation": {"dates": ["2027-01-08 08:30"]},
+            "Productivity and Costs": {"dates": ["2027-02-04 08:30"]},
+            "Consumer Price Index": {"dates": ["2027-01-13 08:30"]},
+        }})
+        now = datetime(2026, 12, 6, 5, 17, tzinfo=EASTERN)
+        schedule, notices = calendar.build_schedule(bls, bea, now, fallback)
+        stamps = {(event["release"], event["at"]) for event in schedule["events"]}
+        self.assertIn(("Employment Situation", "2027-01-08T13:30:00+00:00"), stamps)
+        self.assertIn(("Productivity and Costs", "2027-02-04T13:30:00+00:00"), stamps)
+        self.assertEqual(len(notices), 3)
+        self.assertTrue(any(notice.startswith("Using 1 Employment Situation dates for 2027 from .github/release-dates-fallback.json")
+                            for notice in notices))
+        self.assertTrue(calendar.due(schedule, datetime(2027, 1, 8, 14, 27, tzinfo=EASTERN)))
+        self.assertTrue(calendar.due(schedule, datetime(2027, 1, 9, 14, 27, tzinfo=EASTERN)))
+        self.assertFalse(calendar.due(schedule, now.replace(hour=14, minute=27)))
+
+    def test_fallback_times_follow_eastern_daylight_saving(self):
+        events = calendar.fallback_events(json.dumps({"releases": {
+            "Consumer Price Index": {"dates": ["2027-03-10 08:30", "2027-04-13 08:30"]},
+        }}))
+        self.assertEqual([stamp.isoformat() for _, _, stamp in events],
+                         ["2027-03-10T13:30:00+00:00", "2027-04-13T12:30:00+00:00"])
+        self.assertEqual({source for source, _, _ in events}, {"bls"})
+
+    def test_feed_dates_for_a_year_override_fallback_dates_for_that_year(self):
+        bls, bea = self.year_end_feeds()
+        # The feed has added a rescheduled 2027 Employment Situation date.
+        bls = bls.replace("END:VCALENDAR", bls_event("Employment Situation", "20270115T083000") + "END:VCALENDAR")
+        fallback = json.dumps({"releases": {
+            "Employment Situation": {"dates": ["2027-01-08 08:30", "2027-02-05 08:30"]},
+            "Productivity and Costs": {"dates": ["2027-02-04 08:30"]},
+            "Consumer Price Index": {"dates": ["2027-01-13 08:30"]},
+        }})
+        now = datetime(2026, 12, 6, 5, 17, tzinfo=EASTERN)
+        schedule, notices = calendar.build_schedule(bls, bea, now, fallback)
+        employment = [event["at"] for event in schedule["events"] if event["release"] == "Employment Situation"]
+        self.assertEqual(employment, ["2027-01-15T13:30:00+00:00"])
+        self.assertTrue(any("now lists 2027 Employment Situation dates" in notice and "remove them" in notice
+                            for notice in notices))
+        self.assertFalse(any("Using" in notice and "Employment Situation" in notice for notice in notices))
+
+    def test_runway_warnings_start_inside_the_warning_window(self):
+        stamp = datetime(2026, 12, 4, 8, 30, tzinfo=EASTERN)
+        schedule = saved_schedule(stamp, future=False)
+        events = calendar.validate_schedule(schedule, stamp)
+        outside = stamp - timedelta(days=calendar.WARNING_DAYS)
+        self.assertEqual(calendar.runway_warnings(events, outside), [])
+        warnings = calendar.runway_warnings(events, outside + timedelta(days=1))
+        self.assertEqual(len(warnings), len(RELEASES))
+        self.assertTrue(all(text.startswith("Release dates run out soon.") for text in warnings))
+        self.assertIn("(no 2027 dates)", warnings[0])
+        self.assertIn("https://www.bea.gov/news/schedule", warnings[-1])
+        # A mid-year last date does not blame a missing year.
+        mid_year = calendar.validate_schedule(saved_schedule(datetime(2027, 6, 4, 8, 30, tzinfo=EASTERN), future=False),
+                                              datetime(2027, 6, 1, tzinfo=EASTERN))
+        text = calendar.runway_warnings(mid_year, datetime(2027, 6, 1, tzinfo=EASTERN))[0]
+        self.assertIn("after June 4, 2027.", text)
+        self.assertNotIn("2028", text)
+
+    def test_refresh_returns_notices_and_warnings(self):
+        bls, bea = self.year_end_feeds()
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "schedule.json"
+            fallback = Path(directory) / "fallback.json"
+            fallback.write_text(json.dumps({"releases": {
+                "Employment Situation": {"dates": ["2027-01-08 08:30"]},
+                "Productivity and Costs": {"dates": ["2027-02-04 08:30"]},
+                "Consumer Price Index": {"dates": ["2027-01-13 08:30"]},
+            }}))
+            now = datetime(2026, 12, 6, 5, 17, tzinfo=EASTERN)
+            with patch.object(calendar, "download", side_effect=[bls, bea]):
+                messages = calendar.refresh(output, now, fallback)
+            levels = [level for level, _ in messages]
+            self.assertEqual(levels.count("notice"), 3)
+            # Only releases whose last known date is inside the window warn.
+            warnings = [text for level, text in messages if level == "warning"]
+            self.assertEqual(len(warnings), 2)
+            self.assertIn("Employment Situation has no known dates after January 8, 2027.", warnings[0])
+            self.assertIn("Consumer Price Index", warnings[1])
+            self.assertTrue(output.exists())
+
+    def test_committed_fallback_file_is_valid(self):
+        events = calendar.fallback_events(calendar.FALLBACK.read_text(encoding="utf-8"))
+        self.assertTrue(events)
+        for source, release, stamp in events:
+            # BLS publishes these three releases at 8:30 a.m. Eastern.
+            if source == "bls":
+                local = stamp.astimezone(EASTERN)
+                self.assertEqual((local.hour, local.minute), (8, 30), (release, local))
+        data = json.loads(calendar.FALLBACK.read_text(encoding="utf-8"))
+        for release, entry in data["releases"].items():
+            self.assertEqual(entry["dates"], sorted(set(entry["dates"])), release)
+            self.assertEqual(entry["source"], calendar.SCHEDULE_PAGES[release])
+
+    def test_due_cli_keeps_stdout_boolean_and_annotates_warnings(self):
+        stamp = datetime.now(timezone.utc) + timedelta(days=3)
+        with tempfile.TemporaryDirectory() as directory:
+            schedule = Path(directory) / "schedule.json"
+            summary = Path(directory) / "summary.md"
+            schedule.write_text(json.dumps(saved_schedule(stamp, future=False)))
+            env = {**os.environ, "GITHUB_STEP_SUMMARY": str(summary)}
+            result = subprocess.run([sys.executable, str(SCRIPT), "due", str(schedule)],
+                                    capture_output=True, text=True, env=env)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, "false\n")
+            self.assertIn("::warning title=Release calendar::Release dates run out soon.", result.stderr)
+            self.assertIn("### Release calendar messages", summary.read_text())
+
+    def test_failed_due_check_annotates_the_error_on_github(self):
+        with tempfile.TemporaryDirectory() as directory:
+            schedule = Path(directory) / "schedule.json"
+            schedule.write_text(json.dumps(saved_schedule(NOW - timedelta(days=10), future=False)))
+            command = [sys.executable, str(SCRIPT), "due", str(schedule)]
+            result = subprocess.run(command, capture_output=True, text=True,
+                                    env={**os.environ, "GITHUB_ACTIONS": "true"})
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("::error title=Release calendar::Calendar has no upcoming", result.stderr)
+            result = subprocess.run(command, capture_output=True, text=True,
+                                    env={**os.environ, "GITHUB_ACTIONS": ""})
+            self.assertNotIn("::error", result.stderr)
+
+    def test_workflow_command_text_is_escaped(self):
+        self.assertEqual(calendar.command_text("50%\nnext\r"), "50%25%0Anext%0D")
 
 
 if __name__ == "__main__":
