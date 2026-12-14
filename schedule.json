@@ -1,16 +1,6 @@
 {
-  "refreshed_at": "2026-12-07T10:20:14.716266+00:00",
+  "refreshed_at": "2026-12-14T10:23:31.026750+00:00",
   "events": [
-    {
-      "source": "bls",
-      "release": "Productivity and Costs",
-      "at": "2026-12-08T13:30:00+00:00"
-    },
-    {
-      "source": "bls",
-      "release": "Consumer Price Index",
-      "at": "2026-12-10T13:30:00+00:00"
-    },
     {
       "source": "bea",
       "release": "Gross Domestic Product",
